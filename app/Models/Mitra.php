@@ -18,8 +18,16 @@ class Mitra extends Authenticatable implements FilamentUser
         'toko',
         'password',
         'no_hp',
-        'logo'
+        'logo',
+        'total_pendapatan'
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'password' => 'hashed',
+        ];
+    }
 
     public function canAccessPanel(Panel $panel): bool
     {

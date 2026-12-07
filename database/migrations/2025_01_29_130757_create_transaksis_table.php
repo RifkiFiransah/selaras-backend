@@ -16,6 +16,7 @@ return new class extends Migration
             $table->foreignId('order_id')->constrained('orders')->cascadeOnDelete();
             $table->foreignId('pembayaran_id')->constrained('pembayarans')->cascadeOnDelete();
             $table->enum('status', ['success', 'process', 'failed']);
+            $table->string('bukti');
             $table->timestamps();
         });
     }

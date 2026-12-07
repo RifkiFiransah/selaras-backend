@@ -18,6 +18,7 @@ class isMitraMiddleware
     {
         if(!Auth::guard('mitra')->check() || !Auth::guard('mitra')->user() instanceof \App\Models\Mitra){
             abort(403);
+            // return redirect()->route('mitra.login');
         }
         return $next($request);
     }

@@ -11,6 +11,7 @@ class Catalog extends Model
     protected $fillable = [
         'name',
         'slug',
+        'icon',
         'deskripsi'
     ];
 

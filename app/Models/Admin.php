@@ -20,6 +20,13 @@ class Admin extends Authenticatable
         'no_hp'
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'password' => 'hashed',
+        ];
+    }
+
     public function canAccessPanel(Panel $panel): Bool {
         if($panel->getId() != 'admin'){
             return false;

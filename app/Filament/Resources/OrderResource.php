@@ -27,18 +27,36 @@ class OrderResource extends Resource
     {
         return $form
             ->schema([
-                Forms\Components\TextInput::make('product_id')
+                Forms\Components\Select::make('user_id')
+                    ->relationship('user', 'name')
+                    ->searchable()
+                    ->preload()
+                    ->required(),
+                Forms\Components\TextInput::make('subtotal')
                     ->required()
                     ->numeric(),
-                Forms\Components\TextInput::make('user_id')
+                Forms\Components\TextInput::make('shipping_cost')
+                    ->required()
+                    ->numeric(),
+                Forms\Components\TextInput::make('admin_fee')
                     ->required()
                     ->numeric(),
                 Forms\Components\TextInput::make('total')
                     ->required()
                     ->numeric(),
-                Forms\Components\TextInput::make('harga')
-                    ->required()
-                    ->numeric(),
+                Forms\Components\Select::make('status')
+                    ->options([
+                        'pending' => 'Pending',
+                        'paid' => 'Paid',
+                        'shipped' => 'Shipped',
+                        'done' => 'Done',
+                    ])
+                    ->default('pending')
+                    ->required(),
+                Forms\Components\TextInput::make('payment_method')
+                    ->maxLength(255),
+                Forms\Components\Textarea::make('address')
+                    ->columnSpanFull(),
             ]);
     }
 
@@ -46,18 +64,20 @@ class OrderResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('product_id')
-                    ->numeric()
+                Tables\Columns\TextColumn::make('user.name')
+                    ->searchable()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('user_id')
+                Tables\Columns\TextColumn::make('subtotal')
                     ->numeric()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('total')
                     ->numeric()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('harga')
-                    ->numeric()
+                Tables\Columns\TextColumn::make('status')
+                    ->badge()
                     ->sortable(),
+                Tables\Columns\TextColumn::make('payment_method')
+                    ->searchable(),
                 Tables\Columns\TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()

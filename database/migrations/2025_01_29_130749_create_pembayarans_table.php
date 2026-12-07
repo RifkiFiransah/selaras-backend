@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('pembayarans', function (Blueprint $table) {
             $table->id();
             $table->string('metode');
-            $table->string('bukti');
+            $table->string('detail');
             $table->enum('status', ['success', 'pending', 'failed']);
             $table->timestamps();
         });

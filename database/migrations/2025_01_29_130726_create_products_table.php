@@ -19,6 +19,7 @@ return new class extends Migration
             $table->string('slug');
             $table->string('deskripsi')->nullable();
             $table->string('gambar')->nullable();
+            $table->enum('available', ['tersedia', 'tidak tersedia'])->nullable();
             $table->integer('stock')->nullable();
             $table->integer('harga')->nullable();
             $table->timestamps();

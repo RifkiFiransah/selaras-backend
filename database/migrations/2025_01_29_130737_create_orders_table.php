@@ -13,10 +13,15 @@ return new class extends Migration
     {
         Schema::create('orders', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('product_id')->constrained('products')->cascadeOnDelete();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
-            $table->integer('total');
-            $table->integer('harga');
+            $table->bigInteger('subtotal');
+            $table->bigInteger('shipping_cost');
+            $table->bigInteger('admin_fee');
+            $table->bigInteger('total');
+            $table->string('snap_token')->nullable();
+            $table->enum('status', ['pending', 'paid', 'shipped', 'done'])->default('pending');
+            $table->string('payment_method')->nullable();
+            $table->text('address')->nullable();
             $table->timestamps();
         });
     }

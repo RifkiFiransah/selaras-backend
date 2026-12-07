@@ -33,8 +33,16 @@ class TransaksiResource extends Resource
                 Forms\Components\TextInput::make('pembayaran_id')
                     ->required()
                     ->numeric(),
-                Forms\Components\TextInput::make('status')
+                Forms\Components\Select::make('status')
+                    ->options([
+                        'success' => 'Success',
+                        'process' => 'Process',
+                        'failed' => 'Failed',
+                    ])
                     ->required(),
+                Forms\Components\TextInput::make('bukti')
+                    ->required()
+                    ->maxLength(255),
             ]);
     }
 
@@ -48,7 +56,10 @@ class TransaksiResource extends Resource
                 Tables\Columns\TextColumn::make('pembayaran_id')
                     ->numeric()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('status'),
+                Tables\Columns\TextColumn::make('status')
+                    ->badge(),
+                Tables\Columns\TextColumn::make('bukti')
+                    ->searchable(),
                 Tables\Columns\TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()

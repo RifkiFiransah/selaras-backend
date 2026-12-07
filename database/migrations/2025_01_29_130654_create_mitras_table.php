@@ -20,6 +20,7 @@ return new class extends Migration
             $table->string('password');
             $table->string('no_hp')->nullable();
             $table->string('logo')->nullable();
+            $table->integer('total_pendapatan')->default(0);
             $table->timestamps();
         });
     }

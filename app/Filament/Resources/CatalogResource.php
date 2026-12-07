@@ -9,9 +9,11 @@ use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
+use Filament\Tables\Actions\DeleteAction;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Facades\Storage;
 
 class CatalogResource extends Resource
 {
@@ -29,13 +31,26 @@ class CatalogResource extends Resource
             ->schema([
                 Forms\Components\TextInput::make('name')
                     ->required()
-                    ->maxLength(255),
-                Forms\Components\TextInput::make('slug')
-                    ->maxLength(255),
+                    ->maxLength(255)
+                    ->extraAttributes(['class' => 'w-1/2']),
                 Forms\Components\TextInput::make('deskripsi')
-                    ->maxLength(255),
-            ]);
+                    ->maxLength(255)
+                    ->extraAttributes(['class' => 'w-1/2']),
+                Forms\Components\FileUpload::make('icon')
+                    ->image()
+                    ->downloadable()
+                    ->maxSize(5128)
+                    ->directory('catalog_images')
+                    ->extraAttributes(['class' => 'w-1/2']),
+            ])->columns(1);
     }
+
+    public static function beforeDelete(DeleteAction $action, Catalog $record): void
+{
+    if ($record->icon && Storage::disk('public')->exists($record->icon)) {
+        Storage::disk('public')->delete($record->icon);
+    }
+}
 
     public static function table(Table $table): Table
     {
@@ -45,8 +60,8 @@ class CatalogResource extends Resource
                     ->searchable(),
                 Tables\Columns\TextColumn::make('slug')
                     ->searchable(),
-                Tables\Columns\TextColumn::make('deskripsi')
-                    ->searchable(),
+                Tables\Columns\ImageColumn::make('icon')
+                    ->size(60),
                 Tables\Columns\TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
@@ -62,6 +77,7 @@ class CatalogResource extends Resource
             ->actions([
                 Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),
+                Tables\Actions\DeleteAction::make(),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([

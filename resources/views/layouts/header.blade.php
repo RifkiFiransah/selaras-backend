@@ -16,11 +16,11 @@
     </ul>
     <div class="px-0 navbar-collapse justify-content-end" id="navbarNav">
       <ul class="flex-row navbar-nav ms-auto align-items-center justify-content-end">
-        <a href="https://adminmart.com/product/modernize-free-bootstrap-admin-dashboard/" target="_blank" class="btn btn-primary">Kholifah.Attire</a>
+        <a href="https://adminmart.com/product/modernize-free-bootstrap-admin-dashboard/" target="_blank" class="text-dark">Kholifah.Attire</a>
         <li class="nav-item dropdown">
           <a class="nav-link nav-icon-hover" href="javascript:void(0)" id="drop2" data-bs-toggle="dropdown"
             aria-expanded="false">
-            <img src="../assets/images/profile/user-1.jpg" alt="" width="35" height="35" class="rounded-circle">
+            <img src="{{ asset('assets/images/profile/user-1.jpg') }}" alt="" width="35" height="35" class="rounded-circle">
           </a>
           <div class="dropdown-menu dropdown-menu-end dropdown-menu-animate-up" aria-labelledby="drop2">
             <div class="message-body">
@@ -36,7 +36,10 @@
                 <i class="ti ti-list-check fs-6"></i>
                 <p class="mb-0 fs-3">My Task</p>
               </a>
-              <a href="./authentication-login.html" class="mx-3 mt-2 btn btn-outline-primary d-block">Logout</a>
+              <form action="{{ route('logout') }}" method="post" class="d-block">
+                @csrf
+                <button type="submit" class="mx-3 mt-2 btn btn-outline-primary">Logout</button>
+              </form>
             </div>
           </div>
         </li>

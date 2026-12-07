@@ -3,10 +3,14 @@
 
 <head>
   <meta charset="utf-8">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Selaras | {{ (!empty($title)) ? $title : '' }}</title>
   <link rel="shortcut icon" type="image/png" href="{{ asset('assets/images/logos/Brand-Selaras.png') }}" />
   <link rel="stylesheet" href="{{ asset('assets/css/styles.min.css') }}" />
+  <link rel="stylesheet" href="{{ asset('assets/css/stisla/components.min.css') }}">
+  <link rel="stylesheet" href="{{ asset('assets/css/stisla/custom.css') }}">
+  {{-- <link rel="stylesheet" href="{{ asset('assets/css/stisla/style.css') }}"> --}}
   <style>
     .active {
       border-radius: 20%;
@@ -69,4 +73,13 @@
   <script src="{{ asset('assets/libs/apexcharts/dist/apexcharts.min.js') }}"></script>
   <script src="{{ asset('assets/libs/simplebar/dist/simplebar.js') }}"></script>
   <script src="{{ asset('assets/js/dashboard.js') }}"></script>
+  <script src="{{ asset('assets/js/bootstrap.min.js') }}"></script>
+  <script src="{{ asset('assets/js/bundle.js') }}"></script>
+  <script src="{{ asset('assets/js/custom.js') }}"></script>
+  <script src="{{ asset('assets/js/jquery.min.js') }}"></script>
+  <script src="{{ asset('assets/js/jquery.nicescroll.min.js') }}"></script>
+  <script src="{{ asset('assets/js/moment.min.js') }}"></script>
+  <script src="{{ asset('assets/js/popper.js') }}"></script>
+  <script src="{{ asset('assets/js/scripts.js') }}"></script>
+  <script src="{{ asset('assets/js/tooltip.js') }}"></script>
 </body>

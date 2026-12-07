@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Mitra;
 use Illuminate\Http\Request;
 
 class MitraController extends Controller
@@ -11,7 +12,11 @@ class MitraController extends Controller
      */
     public function index()
     {
-        //
+        $mitra = auth('mitra')->user();
+        return view('pages.page_mitra.accounts.index', [
+            'title' => 'Mitra Account',
+            'mitra' => $mitra
+        ]);
     }
 
     /**

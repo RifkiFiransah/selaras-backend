@@ -12,76 +12,142 @@
     </div>
     <!-- Sidebar navigation-->
     <nav class="sidebar-nav scroll-sidebar" data-simplebar="">
-      <ul id="sidebarnav">
-        <li class="nav-small-cap">
-          <i class="ti ti-dots nav-small-cap-icon fs-4"></i>
-          <span class="hide-menu">Home</span>
-        </li>
-        <li class="sidebar-item">
-          <a class="sidebar-link {{ request()->routeIs('mitra.dashboard') ? 'active' : '' }}" href="{{ route('mitra.dashboard') }}" aria-expanded="false">
-            <span>
-              <i class="ti ti-layout-dashboard"></i>
-            </span>
-            <span class="hide-menu">Dashboard</span>
-          </a>
-        </li>
-        <li class="nav-small-cap">
-          <i class="ti ti-dots nav-small-cap-icon fs-4"></i>
-          <span class="hide-menu">Management</span>
-        </li>
-        <li class="sidebar-item {{ request()->routeIs('products_mitra.index') ? 'active' : '' }}">
-          <a class="sidebar-link" href="{{ route('products_mitra.index') }}" aria-expanded="false">
-            <span>
-              <i class="ti ti-article"></i>
-            </span>
-            <span class="hide-menu">Products</span>
-          </a>
-        </li>
-        <li class="sidebar-item">
-          <a class="sidebar-link" href="./ui-alerts.html" aria-expanded="false">
-            <span>
-              <i class="ti ti-alert-circle"></i>
-            </span>
-            <span class="hide-menu">Orders</span>
-          </a>
-        </li>
-        <li class="sidebar-item">
-          <a class="sidebar-link" href="./ui-card.html" aria-expanded="false">
-            <span>
-              <i class="ti ti-cards"></i>
-            </span>
-            <span class="hide-menu">Transaksi</span>
-          </a>
-        </li>
-        <li class="nav-small-cap">
-          <i class="ti ti-dots nav-small-cap-icon fs-4"></i>
-          <span class="hide-menu">Profile</span>
-        </li>
-        <li class="sidebar-item">
-          <a class="sidebar-link" href="./authentication-login.html" aria-expanded="false">
-            <span>
-              <i class="ti ti-login"></i>
-            </span>
-            <span class="hide-menu">Mitra Account</span>
-          </a>
-        </li>
-        <li class="sidebar-item">
-          <a class="sidebar-link" href="./authentication-register.html" aria-expanded="false">
-            <span>
-              <i class="ti ti-user-plus"></i>
-            </span>
-            <span class="hide-menu">Iklans</span>
-          </a>
-        </li>
-      </ul>
+      @auth('mitra')
+        <ul id="sidebarnav">
+          <li class="nav-small-cap">
+            <i class="ti ti-dots nav-small-cap-icon fs-4"></i>
+            <span class="hide-menu">Home</span>
+          </li>
+          <li class="sidebar-item">
+            <a class="sidebar-link {{ request()->routeIs('mitra.dashboard') ? 'active selected' : '' }}" href="{{ route('mitra.dashboard') }}" aria-expanded="false">
+              <span>
+                <i class="ti ti-layout-dashboard"></i>
+              </span>
+              <span class="hide-menu">Dashboard</span>
+            </a>
+          </li>
+          <li class="nav-small-cap">
+            <i class="ti ti-dots nav-small-cap-icon fs-4"></i>
+            <span class="hide-menu">Management</span>
+          </li>
+          <li class="sidebar-item {{ request()->routeIs('products_mitra.*') ? 'active selected' : '' }}">
+            <a class="sidebar-link" href="{{ route('products_mitra.index') }}" aria-expanded="false">
+              <span>
+                <i class="ti ti-shopping-cart"></i>
+              </span>
+              <span class="hide-menu">Products</span>
+            </a>
+          </li>
+          <li class="sidebar-item {{ request()->routeIs('orders_mitra.*') ? 'active selected' : '' }}">
+            <a class="sidebar-link" href="{{ route('orders_mitra.index') }}" aria-expanded="false">
+              <span>
+                <i class="ti ti-receipt"></i>
+              </span>
+              <span class="hide-menu">Orders</span>
+            </a>
+          </li>
+          <li class="sidebar-item {{ request()->routeIs('transactions_mitra.*') ? 'active selected' : '' }}">
+            <a class="sidebar-link" href="{{ route('transactions_mitra.index') }}" aria-expanded="false">
+              <span>
+                <i class="ti ti-coin"></i>
+              </span>
+              <span class="hide-menu">Transaksi</span>
+            </a>
+          </li>
+          <li class="sidebar-item {{ request()->routeIs('mitra_penarikan.*') ? 'active selected' : '' }}">
+            <a class="sidebar-link" href="{{ route('mitra_penarikan.index') }}" aria-expanded="false">
+              <span>
+                <i class="ti ti-file-dollar"></i>
+              </span>
+              <span class="hide-menu">Penarikan</span>
+            </a>
+          </li>
+          <li class="nav-small-cap">
+            <i class="ti ti-dots nav-small-cap-icon fs-4"></i>
+            <span class="hide-menu">Profile</span>
+          </li>
+          <li class="sidebar-item {{ request()->routeIs('accounts_mitra.*') ? 'active selected' : '' }}">
+            <a class="sidebar-link" href="{{ route('accounts_mitra.index') }}" aria-expanded="false">
+              <span>
+                <i class="ti ti-device-desktop"></i>
+              </span>
+              <span class="hide-menu">Mitra Account</span>
+            </a>
+          </li>
+          <li class="sidebar-item {{ request()->routeIs('mitra_rekening.*') ? 'active selected' : '' }}">
+            <a class="sidebar-link" href="{{ route('mitra_rekening.index') }}" aria-expanded="false">
+              <span>
+                <i class="ti ti-wallet"></i>
+              </span>
+              <span class="hide-menu">Rekening</span>
+            </a>
+          </li>
+          <li class="sidebar-item {{ request()->routeIs('iklans_mitra.*') ? 'active selected' : '' }}">
+            <a class="sidebar-link" href="{{ route('iklans_mitra.index') }}" aria-expanded="false">
+              <span>
+                <i class="ti ti-file-analytics"></i>
+              </span>
+              <span class="hide-menu">Iklans</span>
+            </a>
+          </li>
+        </ul>
+      @endauth
+      @auth('web')
+        <ul id="sidebarnav">
+          <li class="nav-small-cap">
+            <i class="ti ti-dots nav-small-cap-icon fs-4"></i>
+            <span class="hide-menu">Product</span>
+          </li>
+          <li class="sidebar-item">
+            <a class="sidebar-link {{ request()->routeIs('home.index') ? 'active selected' : '' }}" href="{{ route('home.index') }}" aria-expanded="false">
+              <span>
+                <i class="ti ti-layout-dashboard"></i>
+              </span>
+              <span class="hide-menu">Home</span>
+            </a>
+          </li>
+          <li class="sidebar-item">
+            <a class="sidebar-link {{ request()->routeIs('user.product') ? 'active selected' : '' }}" href="{{ route('user.product') }}" aria-expanded="false">
+              <span>
+                <i class="ti ti-menu"></i>
+              </span>
+              <span class="hide-menu">Product</span>
+            </a>
+          </li>
+          <li class="sidebar-item">
+            <a class="sidebar-link {{ request()->routeIs('user.cart') ? 'active selected' : '' }}" href="{{ route('user.cart') }}" aria-expanded="false">
+              <span>
+                <i class="ti ti-shopping-cart"></i>
+              </span>
+              <span class="hide-menu">Cart</span>
+            </a>
+          </li>
+          <li class="sidebar-item">
+            <a class="sidebar-link {{ request()->routeIs('user.order.index') ? 'active selected' : '' }}" href="{{ route('user.order.index') }}" aria-expanded="false">
+              <span>
+                <i class="ti ti-receipt"></i>
+              </span>
+              <span class="hide-menu">Order</span>
+            </a>
+          </li>
+          <li class="sidebar-item">
+            <a class="sidebar-link {{ request()->routeIs('user.order.index') ? 'active selected' : '' }}" href="{{ route('user.order.index') }}" aria-expanded="false">
+              <span>
+                <i class="ti ti-coin"></i>
+              </span>
+              <span class="hide-menu">Transaksi</span>
+            </a>
+          </li>
+        </ul>
+      @endauth
       <div class="mt-5 rounded unlimited-access hide-menu bg-light-primary position-relative mb-7">
         <div class="d-flex">
           <div class="unlimited-access-title me-3">
             <h6 class="mb-6 fw-semibold fs-4 text-dark w-85">Upgrade to Mitra Premium</h6>
-            <a href="https://adminmart.com/product/modernize-bootstrap-5-admin-template/" target="_blank" class="btn btn-primary fs-2 fw-semibold lh-sm">Get Sponsorship</a>
+            <a href="https://adminmart.com/product/modernize-bootstrap-5-admin-template/" target="_blank" class="btn btn-dark fs-2 fw-semibold lh-sm">Get Sponsorship</a>
           </div>
           <div class="unlimited-access-img">
-            <img src="../assets/images/backgrounds/rocket.png" alt="" class="img-fluid">
+            <img src="{{ asset('assets/images/backgrounds/rocket.png') }}" alt="" class="img-fluid">
           </div>
         </div>
       </div>

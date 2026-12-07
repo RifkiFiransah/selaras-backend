@@ -44,7 +44,7 @@
                   <img src="{{ asset('assets/images/logos/Selaras (1).png') }}" width="180" alt="">
                 </a>
                 <p class="mb-5 text-center fs-4">Platform Sewa Setelan Busana dan Jasa Tata Rias</p>
-                <form action="{{ route('mitra.signIn') }}" method="POST" class="mx-auto w-75"">
+                <form action="{{ route('mitra.signIn') }}" method="POST" class="mx-auto w-75">
                   @csrf
                   <div class="mb-3">
                     <label for="email" class="form-label">Email</label>

@@ -6,6 +6,9 @@ use App\Filament\Resources\ProductResource\Pages;
 use App\Filament\Resources\ProductResource\RelationManagers;
 use App\Models\Product;
 use Filament\Forms;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
@@ -38,20 +41,41 @@ class ProductResource extends Resource
                 Forms\Components\TextInput::make('name')
                     ->required()
                     ->maxLength(255),
-                Forms\Components\TextInput::make('slug')
-                    ->required()
-                    ->maxLength(255),
-                Forms\Components\TextInput::make('deskripsi')
-                    ->maxLength(255),
                 Forms\Components\TextInput::make('stock')
                     ->numeric(),
+                Forms\Components\Select::make('available')
+                    ->options([
+                        'tersedia' => 'tersedia',
+                        'tidak tersedia' => 'tidak tersedia'
+                    ])->placeholder('Pilih status...')
+                    ->default('tersedia'),
                 Forms\Components\TextInput::make('harga')
                     ->numeric(),
+                Forms\Components\Textarea::make('deskripsi')
+                ->maxLength(255),
                 Forms\Components\FileUpload::make('gambar')
                     ->image()
                     ->downloadable()
                     ->maxSize(5128)
                     ->directory('product_images'),
+                Repeater::make('colors')
+                    ->relationship()
+                    ->schema([
+                        TextInput::make('color')
+                            ->required(),
+                        FileUpload::make('photo')
+                            ->image()
+                            ->downloadable()
+                            ->maxSize(5128)
+                            ->directory('product_images')
+                            ->columnSpanFull(),
+                    ])->columns(1),
+                Repeater::make('sizes')
+                    ->relationship()
+                    ->schema([
+                        TextInput::make('size')
+                            ->required(),
+                    ])->columns(1),
             ]);
     }
 
@@ -59,19 +83,15 @@ class ProductResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('mitra_id')
+                Tables\Columns\TextColumn::make('mitra.name')
                     ->numeric()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('catalog_id')
+                Tables\Columns\TextColumn::make('catalog.name')
                     ->numeric()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('name')
                     ->searchable(),
-                Tables\Columns\TextColumn::make('slug')
-                    ->searchable(),
-                Tables\Columns\TextColumn::make('deskripsi')
-                    ->searchable(),
-                Tables\Columns\TextColumn::make('gambar')
+                Tables\Columns\ImageColumn::make('gambar')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('stock')
                     ->numeric()

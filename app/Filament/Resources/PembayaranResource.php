@@ -31,10 +31,15 @@ class PembayaranResource extends Resource
                 Forms\Components\TextInput::make('metode')
                     ->required()
                     ->maxLength(255),
-                Forms\Components\TextInput::make('bukti')
+                Forms\Components\TextInput::make('detail')
                     ->required()
                     ->maxLength(255),
-                Forms\Components\TextInput::make('status')
+                Forms\Components\Select::make('status')
+                    ->options([
+                        'success' => 'Success',
+                        'pending' => 'Pending',
+                        'failed' => 'Failed',
+                    ])
                     ->required(),
             ]);
     }
@@ -45,9 +50,10 @@ class PembayaranResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('metode')
                     ->searchable(),
-                Tables\Columns\TextColumn::make('bukti')
+                Tables\Columns\TextColumn::make('detail')
                     ->searchable(),
-                Tables\Columns\TextColumn::make('status'),
+                Tables\Columns\TextColumn::make('status')
+                    ->badge(),
                 Tables\Columns\TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
