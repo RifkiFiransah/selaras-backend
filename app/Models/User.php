@@ -3,11 +3,15 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-class User extends Authenticatable
+class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory, Notifiable;
@@ -21,6 +25,10 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'no_hp',
+        'profile',
+        'tanggal_lahir',
+        'jenis_kelamin',
     ];
 
     /**
@@ -44,5 +52,25 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    
+    public function Carts(): HasMany {
+        return $this->hasMany(Cart::class);
+    }
+
+    public function Orders(): HasMany {
+        return $this->hasMany(Order::class);
+    }
+
+    public function canAccessPanel(Panel $panel): Bool{
+        // jika yang login bukan admin
+        if($panel->getId() != 'user'){
+            // if($this->isAdmin){
+            //     return false;
+            // }
+            return false;
+        }
+        return true;
     }
 }
