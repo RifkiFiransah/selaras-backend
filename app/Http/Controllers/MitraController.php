@@ -40,7 +40,7 @@ class MitraController extends Controller
      */
     public function show(string $id)
     {
-        //
+        return redirect()->route('accounts_mitra.index');
     }
 
     /**
@@ -48,7 +48,13 @@ class MitraController extends Controller
      */
     public function edit(string $id)
     {
-        //
+        $mitra = auth('mitra')->user();
+        abort_if($id != $mitra->id, 403);
+
+        return view('pages.page_mitra.accounts.edit', [
+            'title' => 'Edit Profile Mitra',
+            'mitra' => $mitra,
+        ]);
     }
 
     /**
@@ -56,7 +62,29 @@ class MitraController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        //
+        $mitra = auth('mitra')->user();
+        abort_if($id != $mitra->id, 403);
+
+        $validatedData = $request->validate([
+            'name' => 'required|min:5|max:255',
+            'toko' => 'required|min:3|max:255',
+            'email' => 'required|email|max:255|unique:mitras,email,' . $mitra->id,
+            'no_hp' => 'nullable|min:5|max:16',
+            'logo' => 'nullable|image|max:51280',
+            'password' => 'nullable|min:5|max:255',
+        ]);
+
+        if ($request->hasFile('logo')) {
+            $validatedData['logo'] = $request->file('logo')->store('logo_mitra');
+        }
+
+        if (empty($validatedData['password'])) {
+            unset($validatedData['password']);
+        }
+
+        $mitra->update($validatedData);
+
+        return redirect()->route('accounts_mitra.index')->with('success', 'Profile mitra berhasil diupdate');
     }
 
     /**
