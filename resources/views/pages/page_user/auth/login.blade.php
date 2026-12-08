@@ -66,7 +66,7 @@
                   <button type="submit" class="py-8 mb-4 btn btn-primary w-100 fs-4 rounded-2">Sign In</button>
                   <div class="d-flex align-items-center justify-content-center">
                     <p class="mb-0 fs-3 fw-bold">New To Selaras?</p>
-                    <a class="text-primary fw-bold ms-2" href="./authentication-register.html">Create an account</a>
+                    <a class="text-primary fw-bold ms-2" href="{{ route('user.registrasi') }}">Create an account</a>
                   </div>
                 </form>
               </div>

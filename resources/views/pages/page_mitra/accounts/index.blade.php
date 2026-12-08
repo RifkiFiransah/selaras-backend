@@ -11,6 +11,9 @@
     <div class="p-4 card-body">
       <div class="mb-4 d-flex justify-content-between">
         <h5 class="card-title fw-semibold">Data Profile</h5>
+        @if ($mitra)
+          <a href="{{ route('accounts_mitra.edit', $mitra->id) }}" class="rounded-2 btn btn-info"><i class="ti ti-edit"></i> Edit Profile</a>
+        @endif
       </div>
       <div class="card author-box card-primary">
         <div class="card-body">

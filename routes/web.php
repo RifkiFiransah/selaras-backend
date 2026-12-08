@@ -10,12 +10,15 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\TransaksiController;
 use App\Http\Controllers\UserOrderController;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 
 Route::middleware('guest')->group(function() {
   Route::get('/login', [AuthController::class, 'login'])->name('login');
   Route::post('/login', [AuthController::class, 'login_user'])->name('auth.user');
+  Route::get('/registrasi', [AuthController::class, 'registrasi_user'])->name('user.registrasi');
+  Route::post('/registrasi', [AuthController::class, 'post_registrasi_user'])->name('user.signUp');
 });
 
 Route::middleware('guest:mitra')->group(function(){
@@ -26,7 +29,13 @@ Route::middleware('guest:mitra')->group(function(){
 });
 
 Route::get('/', function () {
-  return view('welcome');
+  if (Auth::guard('web')->check()) {
+    return redirect()->route('home.index');
+  }
+  if (Auth::guard('mitra')->check()) {
+    return redirect()->route('mitra.dashboard');
+  }
+  return redirect()->route('login');
 })->name('home');
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');

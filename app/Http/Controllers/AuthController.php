@@ -28,6 +28,27 @@ class AuthController extends Controller
         return back()->with('message', 'Maaf username atau password salah');
     }
 
+    public function registrasi_user(){
+        return view('pages.page_user.auth.registrasi');
+    }
+
+    public function post_registrasi_user(Request $request){
+        $credentials = $request->validate([
+            'name' => 'required|min:3|max:255',
+            'email' => 'required|email|unique:users|max:255',
+            'no_hp' => 'nullable|min:5|max:16',
+            'password' => 'required|min:5|max:255',
+        ]);
+
+        $register = User::create($credentials);
+
+        if(!$register){
+            return back()->with('message', 'Registrasi tidak berhasil, silahkan isi data dengan benar');
+        }
+
+        return redirect()->intended(route('login'))->with('message', 'Registrasi berhasil, silahkan login');
+    }
+
     public function login_mitra(){
         return view('pages.page_mitra.auth.login');
     }
