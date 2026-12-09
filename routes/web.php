@@ -10,6 +10,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\TransaksiController;
 use App\Http\Controllers\UserOrderController;
+use App\Http\Controllers\UserProfileController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -70,6 +71,10 @@ Route::middleware('auth:web')->group(function() {
   Route::get('/user/order-process/{orderId}', [DashboardController::class, 'user_order_process'])->name('user.order.process');
   
   Route::get('/user/orders', [UserOrderController::class, 'index'])->name('user.order.index');
+  Route::get('/user/transaksi', [UserOrderController::class, 'transaksi'])->name('user.transaksi');
   Route::get('/user/order/{orderId}', [UserOrderController::class, 'user_order'])->name('user.order');
   Route::post('/user/checkout/{orderId}', [UserOrderController::class, 'user_checkout'])->name('user.checkout');
+
+  Route::get('/user/profile', [UserProfileController::class, 'edit'])->name('user.profile.edit');
+  Route::put('/user/profile', [UserProfileController::class, 'update'])->name('user.profile.update');
 });

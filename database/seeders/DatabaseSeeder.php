@@ -23,7 +23,8 @@ class DatabaseSeeder extends Seeder
         $this->call([
             AdminSeeder::class,
             MitraSeeder::class,
-            UserSeeder::class
+            UserSeeder::class,
+            CatalogProductSeeder::class,
         ]);
     }
 }

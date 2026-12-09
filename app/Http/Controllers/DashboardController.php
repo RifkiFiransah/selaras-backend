@@ -19,19 +19,24 @@ class DashboardController extends Controller
     }
 
     public function user_home_index(){
-        $products = Product::with(['catalog', 'mitra', 'sizes', 'colors'])->get();
-        $pembayarans = AdminRekening::all();
-        return view('pages.page_user.home', [
-            'title' => 'Home User',
-            'products' => $products,
-            'pembayarans' => $pembayarans
+        $userId = Auth::user()->id;
+        $orders = Order::where('user_id', $userId)->get();
+
+        return view('pages.page_user.home.index', [
+            'title' => 'Dashboard User',
+            'totalOrders' => $orders->count(),
+            'pendingOrders' => $orders->where('status', 'pending')->count(),
+            'completedOrders' => $orders->whereIn('status', ['paid', 'shipped', 'done'])->count(),
+            'totalBelanja' => $orders->whereIn('status', ['paid', 'shipped', 'done'])->sum('total'),
+            'recentOrders' => Order::where('user_id', $userId)->orderByDesc('created_at')->take(5)->get(),
+            'products' => Product::with(['catalog', 'mitra'])->where('available', 'tersedia')->latest()->take(4)->get(),
         ]);
     }
     
     public function user_product(){
         $products = Product::with(['catalog', 'mitra', 'sizes', 'colors'])->get();
         $pembayarans = AdminRekening::all();
-        return view('pages.page_user.home', [
+        return view('pages.page_user.product.index', [
             'title' => 'Produk User',
             'products' => $products,
             'pembayarans' => $pembayarans
@@ -43,7 +48,7 @@ class DashboardController extends Controller
         $carts = Cart::with('product', 'user')->where('user_id', Auth::user()->id)->get();
         $pembayarans = AdminRekening::all();
 
-        return view('pages.page_user.cart', [
+        return view('pages.page_user.cart.index', [
             'title' => 'Keranjang User',
             'products' => $products,
             'carts' => (!empty($carts)) ? $carts : [],
@@ -51,37 +56,21 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function checkout_midtrans($orderId, $price_total, $name, $email){
-        // Set your Merchant Server Key
-        \Midtrans\Config::$serverKey = config('midtrans.server_key');
-        // Set to Development/Sandbox Environment (default). Set to true for Production Environment (accept real transaction).
-        \Midtrans\Config::$isProduction = false;
-        // Set sanitization on (default)
-        \Midtrans\Config::$isSanitized = true;
-        // Set 3DS transaction for credit card to true
-        \Midtrans\Config::$is3ds = true;
-
-        $params = array(
-            'transaction_details' => array(
-                'order_id' => rand(),
-                'gross_amount' => 10000,
-            ),
-            'customer-details' => array(
-                'name' => '',
-                'email' => ''
-            )
-        );
-
-        $snapToken = \Midtrans\Snap::getSnapToken($params);
-
-        return $snapToken;
-    }
-
     public function payOrder(Request $request, $orderId){
-        $order = Order::find($orderId);
+        $order = Order::where('user_id', Auth::user()->id)->find($orderId);
 
-        $order->address = $request->input('address');
-        $order->status = $request->input('status');
+        if (!$order) {
+            return redirect()->route('user.order.index')->with('error', 'Order tidak ditemukan.');
+        }
+
+        if ($request->filled('address')) {
+            $order->address = $request->input('address');
+        }
+
+        $status = $request->input('status');
+        if (in_array($status, ['pending', 'paid', 'shipped', 'done'])) {
+            $order->status = $status;
+        }
 
         $order->save();
 
@@ -89,44 +78,66 @@ class DashboardController extends Controller
     }
 
     public function user_cartCheckout(Request $request) {
+        $request->validate([
+            'cart_ids' => 'required|array',
+            'cart_ids.*' => 'required|integer',
+            'quantities' => 'required|array',
+            'quantities.*' => 'required|integer|min:1',
+            'pembayaran' => 'required|string',
+        ]);
+
         $cartIds = $request->input('cart_ids');
         $quantities = $request->input('quantities');
-        $pembayaran = $request->input('pembayaran');
 
-        function parseTotal($string) {
-            return (int) str_replace('.', '', $string);
-        }        
+        $carts = Cart::with('product')
+            ->where('user_id', Auth::user()->id)
+            ->whereIn('id', $cartIds)
+            ->get();
 
-        $order = [
-            'user_id' => Auth::user()->id,
-            'subtotal' => parseTotal($request->input('subtotal')),
-            'shipping_cost' => parseTotal($request->input('shipping')),
-            'admin_fee' => parseTotal($request->input('admin')),
-            'total' => parseTotal($request->input('total')),
-            'payment_method' => $pembayaran,
-        ];
-
-        $order = Order::create($order);
-
-        if (empty($cartIds) || empty($quantities)) {
+        if ($carts->isEmpty()) {
             return back()->with('error', 'Tidak ada item dalam pesanan.');
         }
 
-        foreach ($cartIds as $index => $cartId) {
-            $cart = Cart::with('product')->find($cartId);
-    
-            if (!$cart) {
-                return back()->with('error', 'Cart item tidak ditemukan.');
+        $shipping = $this->parseRupiah($request->input('shipping'));
+        $admin = $this->parseRupiah($request->input('admin'));
+
+        $lineItems = [];
+        $subtotal = 0;
+
+        foreach ($carts as $cart) {
+            if (!$cart->product) {
+                return back()->with('error', 'Produk pada keranjang sudah tidak tersedia.');
             }
-    
-            $qty = intval($quantities[$index]);
-            $stock = $cart->product->stock;
-    
+
+            $index = array_search($cart->id, $cartIds);
+            $qty = intval($quantities[$index] ?? $cart->quantity);
+            $qty = max($qty, 1);
+
+            $stock = $cart->product->stock ?? 0;
+
             if ($qty > $stock) {
                 return back()->with('error', "Stok untuk produk {$cart->product->name} tidak mencukupi. Tersedia: $stock.");
             }
 
-            $orderItems = OrderItem::create([
+            $subtotal += $cart->price * $qty;
+            $lineItems[] = ['cart' => $cart, 'qty' => $qty];
+        }
+
+        $order = Order::create([
+            'user_id' => Auth::user()->id,
+            'subtotal' => $subtotal,
+            'shipping_cost' => $shipping,
+            'admin_fee' => $admin,
+            'total' => $subtotal + $shipping + $admin,
+            'status' => 'pending',
+            'payment_method' => $request->input('pembayaran'),
+        ]);
+
+        foreach ($lineItems as $lineItem) {
+            $cart = $lineItem['cart'];
+            $qty = $lineItem['qty'];
+
+            OrderItem::create([
                 'order_id' => $order->id,
                 'product_id' => $cart->product->id,
                 'size' => $cart->size,
@@ -136,51 +147,62 @@ class DashboardController extends Controller
                 'total_price' => $cart->price * $qty,
             ]);
 
+            $cart->product->decrement('stock', $qty);
             $cart->delete();
-
-            if (!$orderItems) {
-                return back()->with('error', 'Order item tidak dapat dilakukan.');
-            }
         }
 
-        if($pembayaran == 'transfer'){
-            // Set your Merchant Server Key
-            \Midtrans\Config::$serverKey = config('midtrans.server_key');
-            // Set to Development/Sandbox Environment (default). Set to true for Production Environment (accept real transaction).
-            \Midtrans\Config::$isProduction = false;
-            // Set sanitization on (default)
-            \Midtrans\Config::$isSanitized = true;
-            // Set 3DS transaction for credit card to true
-            \Midtrans\Config::$is3ds = true;
-    
-            $params = array(
-                'transaction_details' => array(
-                    // 'order_id' => rand(),
-                    // 'gross_amount' => 10000,
-                    'order_id' => rand(),
-                    'gross_amount' => $order->total,
-                ),
-                'customer-details' => array(
-                    'name' => 'user',
-                    'email' => 'user@gmail.com'
-                )
-            );
-    
-            $snapToken = \Midtrans\Snap::getSnapToken($params);
-    
-            $order->snap_token = $snapToken;
-            $order->save();
-        }
+        $this->createSnapToken($order);
 
         return redirect(route('user.order', $order->id))->with('success', 'Data Keranjang berhasil dibuat order');
     }
 
-    public function user_order_process($orderId) {
-        $order = Order::with('user', 'orderItems')->find($orderId);
+    private function parseRupiah($value): int
+    {
+        return (int) preg_replace('/\D/', '', (string) $value);
+    }
 
-        return view('pages.page_user.order-process', [
+    private function createSnapToken(Order $order): void
+    {
+        if (empty(config('midtrans.server_key')) || $order->total <= 0) {
+            return;
+        }
+
+        try {
+            \Midtrans\Config::$serverKey = config('midtrans.server_key');
+            \Midtrans\Config::$isProduction = (bool) config('midtrans.is_production', false);
+            \Midtrans\Config::$isSanitized = (bool) config('midtrans.is_sanitized', true);
+            \Midtrans\Config::$is3ds = (bool) config('midtrans.is_3ds', true);
+
+            $params = [
+                'transaction_details' => [
+                    'order_id' => 'ORDER-' . $order->id . '-' . time(),
+                    'gross_amount' => (int) $order->total,
+                ],
+                'customer_details' => [
+                    'name' => $order->user->name ?? 'User',
+                    'email' => $order->user->email ?? '',
+                ],
+            ];
+
+            $order->snap_token = \Midtrans\Snap::getSnapToken($params);
+            $order->save();
+        } catch (\Throwable $e) {
+            // Midtrans gagal: pesanan tetap dibuat, pembayaran dapat dilakukan manual.
+        }
+    }
+
+    public function user_order_process($orderId) {
+        $order = Order::with('user', 'orderItems.product')
+            ->where('user_id', Auth::user()->id)
+            ->find($orderId);
+
+        if (!$order) {
+            return redirect()->route('user.order.index')->with('error', 'Order tidak ditemukan.');
+        }
+
+        return view('pages.page_user.order.process', [
             'title' => 'Order Process',
-            'order' => $order
+            'order' => $order,
         ]);
     }
 
@@ -200,127 +222,96 @@ class DashboardController extends Controller
     }
 
     public function user_add_cart(Request $request, $product_id) {
-        $size = $request->input('size');
-        $color = $request->input('color');
-        $total = $request->input('total_harga');
-        $jumlah = $request->input('qty');
-        $userId = Auth::user()->id;
-        $product = Product::find($product_id);
-    
-        $validatedCart = $request->validate([
+        $validated = $request->validate([
             'size' => 'required',
             'color' => 'required',
-            'total_harga' => 'required',
-            'qty' => 'required',
+            'qty' => 'required|integer|min:1',
         ]);
 
-        if (!$product || !$validatedCart) {
+        $product = Product::find($product_id);
+
+        if (!$product) {
             return redirect()->route('home.index')->with('error', 'Product not found!');
         }
-        $cart = [
-            'user_id' => $userId,
+
+        $qty = (int) $validated['qty'];
+        $stock = $product->stock ?? 0;
+
+        if ($qty > $stock) {
+            return back()->with('error', "Stok untuk produk {$product->name} tidak mencukupi. Tersedia: $stock.");
+        }
+
+        Cart::create([
+            'user_id' => Auth::user()->id,
             'product_id' => $product->id,
             'price' => $product->harga,
-            'size' => $size,
-            'color' => $color,
-            'price_total' => $total,
-            'quantity' => $jumlah,
-        ];
-
-        $insert = Cart::create($cart);
+            'size' => $validated['size'],
+            'color' => $validated['color'],
+            'price_total' => $product->harga * $qty,
+            'quantity' => $qty,
+        ]);
 
         return redirect()->route('home.index')->with('success', 'Product added to cart successfully!');
     }
     
     public function user_add_order(Request $request, $product_id) {
-        $size = $request->input('size');
-        $color = $request->input('color');
-        $total = $request->input('total_harga');
-        $quantity = $request->input('qty');
-        $pembayaran = $request->input('pembayaran');
-        $userId = Auth::user()->id;
-        $product = Product::find($product_id);
-    
-        $validatedOrder = $request->validate([
-            "size" => 'required',
-            "color" => 'required',
-            "total_harga" => 'required',
-            "qty" => 'required',
+        $validated = $request->validate([
+            'size' => 'required',
+            'color' => 'required',
+            'qty' => 'required|integer|min:1',
+            'pembayaran' => 'required|string',
         ]);
 
-        if (!$product || !$validatedOrder) {
+        $product = Product::find($product_id);
+
+        if (!$product) {
             return redirect()->route('home.index')->with('error', 'Product not found!');
         }
 
-        function parseTotalHarga($string) {
-            return (int) str_replace(',', '', $string);
-        }        
+        $quantity = (int) $validated['qty'];
+        $stock = $product->stock ?? 0;
 
-        $shipping = parseTotalHarga($request->input('shipping'));
-        $admin = parseTotalHarga($request->input('admin'));
-        $subtotal = parseTotalHarga($total);
-        $total = $subtotal + $admin + $shipping;
+        if ($quantity > $stock) {
+            return back()->with('error', "Stok untuk produk {$product->name} tidak mencukupi. Tersedia: $stock.");
+        }
 
-        $order = [
-            'user_id' => $userId,
-            'subtotal' => $subtotal, 
+        $shipping = $this->parseRupiah($request->input('shipping'));
+        $admin = $this->parseRupiah($request->input('admin'));
+        $subtotal = $product->harga * $quantity;
+
+        $order = Order::create([
+            'user_id' => Auth::user()->id,
+            'subtotal' => $subtotal,
             'shipping_cost' => $shipping,
             'admin_fee' => $admin,
-            'total' =>$total,
-            'payment_method' => $pembayaran,
-        ];
-
-        $order = Order::create($order);
-
-        $orderItems = OrderItem::create([
-            'order_id' => $order->id,
-            'product_id' => $product->id,
-            'size' => $size,
-            'color' => $color,
-            'quantity' => $quantity,
-            'price' => $product->harga,
-            'total_price' => $product->harga * $quantity,
+            'total' => $subtotal + $shipping + $admin,
+            'status' => 'pending',
+            'payment_method' => $validated['pembayaran'],
         ]);
 
-        if (!$orderItems) {
-            return back()->with('error', 'Order item tidak dapat dilakukan.');
-        }
+        OrderItem::create([
+            'order_id' => $order->id,
+            'product_id' => $product->id,
+            'size' => $validated['size'],
+            'color' => $validated['color'],
+            'quantity' => $quantity,
+            'price' => $product->harga,
+            'total_price' => $subtotal,
+        ]);
 
-        if($pembayaran == 'transfer'){
-            // Set your Merchant Server Key
-            \Midtrans\Config::$serverKey = config('midtrans.server_key');
-            // Set to Development/Sandbox Environment (default). Set to true for Production Environment (accept real transaction).
-            \Midtrans\Config::$isProduction = false;
-            // Set sanitization on (default)
-            \Midtrans\Config::$isSanitized = true;
-            // Set 3DS transaction for credit card to true
-            \Midtrans\Config::$is3ds = true;
-    
-            $params = array(
-                'transaction_details' => array(
-                    // 'order_id' => rand(),
-                    // 'gross_amount' => 10000,
-                    'order_id' => rand(),
-                    'gross_amount' => $order->total,
-                ),
-                'customer-details' => array(
-                    'name' => $order->user->name,
-                    'email' => $order->user->email,
-                )
-            );
-    
-            $snapToken = \Midtrans\Snap::getSnapToken($params);
-    
-            $order->snap_token = $snapToken;
-            $order->save();
-        }
+        $product->decrement('stock', $quantity);
+
+        $this->createSnapToken($order);
 
         return redirect(route('user.order', $order->id))->with('success', 'Checkout berhasil dibuat order');
     }
 
     public function user_delete_cart(Request $request, $product_id) {
-        $cart = Cart::find($product_id);
-        $cart->delete();
+        $cart = Cart::where('user_id', Auth::user()->id)->find($product_id);
+
+        if ($cart) {
+            $cart->delete();
+        }
 
         return redirect()->route('user.cart')->with('success', 'Product deleted from cart successfully!');
     }

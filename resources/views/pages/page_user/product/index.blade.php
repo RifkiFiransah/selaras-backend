@@ -2,7 +2,7 @@
 @section('content')
     <div class="row">
       <h5 class="mb-4 card-title fw-semibold">Product</h5>
-      @foreach ($products as $product)
+      @forelse ($products as $product)
         <div class="col-md-3">
           <div class="shadow card">
             <img src="{{ asset('storage/'.$product->gambar) }}" class="card-img-top" style="aspect-ratio:1/1;object-fit: cover;width: 100%;height: auto;">
@@ -19,12 +19,7 @@
                   <p class="card-text fw-bold">Rp. {{ number_format($product->harga, '0', ',', '.') }}</p>
                 </div>
               </div>
-              <form action="{{ route('user.cartCheckout') }}" method="post" class="d-inline">
-                @csrf
-                <button type="button" data-bs-toggle="modal" data-bs-target="#modalCartCheckout{{ $product->id }}" 
-                  class="btn btn-primary me-3"
-                  onclick="calculateTotal();">Checkout</button>
-              </form>
+              <button type="button" data-bs-toggle="modal" data-bs-target="#modalCartCheckout{{ $product->id }}" class="btn btn-primary me-3">Checkout</button>
               <button type="button" data-bs-toggle="modal" data-bs-target="#modalCart{{ $product->id }}" class="btn btn-outline-primary"><i class="ti ti-shopping-cart"></i></button>
             </div>
           </div>
@@ -78,18 +73,17 @@
                   <div class="row g-3">
                     <div class="col">
                       <label for="qty" class="col-form-label">Jumlah :</label>
-                      <input type="number" name="qty" id="qty_order_{{ $product->id }}" class="form-control" min="1" max="{{ $product->stock }}" oninput="calculateTotal()" />
+                      <input type="number" name="qty" id="qty_order_{{ $product->id }}" class="form-control" min="1" max="{{ $product->stock ?? 0 }}" />
                     </div>
                     <div class="col">
                       <label for="total" class="col-form-label">Total :</label>
-                      <input type="number" name="total" id="total_order_{{ $product->id }}" class="form-control" />
+                      <input type="number" name="total" id="total_order_{{ $product->id }}" class="form-control" readonly />
                       <input type="hidden" name="total_harga" id="total_harga_order_{{ $product->id }}" class="form-control" />
-                      <input type="hidden" name="stock" id="stock" class="form-control" />
                     </div>
                   </div>
                   <div class="mb-3">
-                    <label for="pembayaran" class="col-form-label">Pembayaran :</label>
-                    <select name="pembayaran" id="pembayaran" class="form-select">
+                    <label for="pembayaran_{{ $product->id }}" class="col-form-label">Pembayaran :</label>
+                    <select name="pembayaran" id="pembayaran_{{ $product->id }}" class="form-select" required>
                         <option value="" disabled selected>Silahkan pilih Metode Pembayaran</option>
                         @foreach ($pembayarans as $item)
                           <option value="{{ $item->rekening_bank }}">{{ ucwords($item->jenis_rekening) }} - {{ $item->rekening_bank }}</option>
@@ -139,18 +133,17 @@
                   </div>
                   <div class="mb-3">
                     <label for="qty" class="col-form-label">Jumlah :</label>
-                    <input type="number" name="qty" id="qty_{{ $product->id }}" class="form-control" min="1" max="{{ $product->stock }}" oninput="calculateTotal()" />
+                      <input type="number" name="qty" id="qty_{{ $product->id }}" class="form-control" min="1" max="{{ $product->stock ?? 0 }}" />
                   </div>
                   <div class="mb-1">
                     <label for="total" class="col-form-label">Total :</label>
-                    <input type="number" name="total" id="total_{{ $product->id }}" class="form-control" />
+                    <input type="number" name="total" id="total_{{ $product->id }}" class="form-control" readonly />
                     <input type="hidden" name="total_harga" id="total_harga_{{ $product->id }}" class="form-control" />
-                    <input type="hidden" name="stock" id="stock" class="form-control" />
                   </div>
                 </div>
                 <div class="modal-footer">
                   {{-- <button type="button" class="btn btn-danger" data-bs-dismiss="modal">Close</button> --}}
-                  <button type="submit" class="btn btn-primary" id="cart_{{ $product->id }}" disabled><i class="ti ti-shopping-cart" onclick="validateBeforeSubmit()"></i> Tambah</button>
+                  <button type="submit" class="btn btn-primary" id="cart_{{ $product->id }}" disabled><i class="ti ti-shopping-cart"></i> Tambah</button>
                 </div>
               </form>
             </div>
@@ -166,49 +159,43 @@
             const totalHidden = document.getElementById('total_harga_{{ $product->id }}');
             const cart = document.getElementById('cart_{{ $product->id }}');
             
-            const form_order = document.getElementById('checkoutForm_{{ $product->id }}');
             const qty_order = document.getElementById("qty_order_{{ $product->id }}");          
             const size_order = document.getElementById('size_order_{{ $product->id }}');
             const color_order = document.getElementById('color_order_{{ $product->id }}');
             const total_order = document.getElementById('total_order_{{ $product->id }}');
             const totalHidden_order = document.getElementById('total_harga_order_{{ $product->id }}');
+            const pembayaran_order = document.getElementById('pembayaran_{{ $product->id }}');
             const order = document.getElementById('order_{{ $product->id }}');
   
   
             function checkForm() {
               const valid = qty.value && size.value !== "" && color.value !== "" && parseInt(totalHidden.value) > 0;
-              const valid_order = qty_order.value && size_order.value !== "" && color_order.value !== "" && parseInt(totalHidden_order.value) > 0;
-              console.log("valid_order:", valid_order);
+              const valid_order = qty_order.value && size_order.value !== "" && color_order.value !== "" && pembayaran_order.value !== "" && parseInt(totalHidden_order.value) > 0;
               cart.disabled = !valid;
               order.disabled = !valid_order;
             }
   
+            function toNumber(text) {
+              return parseInt(String(text).replace(/\D/g, '')) || 0;
+            }
+
+            const shippingInput = document.getElementById('shipping_order_{{ $product->id }}');
+            const adminInput = document.getElementById('admin_order_{{ $product->id }}');
+
             function calculateTotal() {
-              const harga = parseInt({{ $product->harga }}) || 0;
+              const harga = {{ (int) ($product->harga ?? 0) }};
               const qtyVal = parseInt(qty.value) || 0;
               const qtyValOrder = parseInt(qty_order.value) || 0;
-              const totalVal = harga * qtyVal;
-              const totalValOrder = harga * qtyValOrder;
-  
-              total.value = totalVal.toLocaleString('id-ID');
-              total_order.value = totalValOrder.toLocaleString('id-ID');
-              totalHidden_order.value = totalValOrder;
-              totalHidden.value = totalVal;
-              // console.log(totalHidden);
-              
+              const subtotalVal = harga * qtyVal;
+              const subtotalValOrder = harga * qtyValOrder;
+              const fees = toNumber(shippingInput.value) + toNumber(adminInput.value);
+
+              total.value = subtotalVal.toLocaleString('id-ID');
+              total_order.value = (subtotalValOrder + fees).toLocaleString('id-ID');
+              totalHidden_order.value = subtotalValOrder;
+              totalHidden.value = subtotalVal;
+
               checkForm();
-            }
-  
-            function validateBeforeSubmit() {
-              if (cart.disabled) {
-                alert("Lengkapi semua form terlebih dahulu.");
-                return false;
-              }
-              if (order.disabled) {
-                alert("Lengkapi semua form terlebih dahulu.");
-                return false;
-              }
-              return true;
             }
   
             size_order.addEventListener('change', checkForm);
@@ -217,6 +204,9 @@
               calculateTotal();
               checkForm();
             });
+            shippingInput.addEventListener('input', calculateTotal);
+            adminInput.addEventListener('input', calculateTotal);
+            pembayaran_order.addEventListener('change', checkForm);
 
             size.addEventListener('change', checkForm);
             color.addEventListener('change', checkForm);
@@ -229,7 +219,16 @@
             checkForm(); 
           })
         </script>
-      @endforeach
+      @empty
+        <div class="col-12">
+          <div class="shadow card">
+            <div class="card-body text-center">
+              <h5 class="mb-1 card-title fw-semibold">Belum ada produk</h5>
+              <p class="mb-0 text-muted">Produk akan tampil di sini setelah ditambahkan oleh mitra.</p>
+            </div>
+          </div>
+        </div>
+      @endforelse
     </div>
-  
+
 @endsection
